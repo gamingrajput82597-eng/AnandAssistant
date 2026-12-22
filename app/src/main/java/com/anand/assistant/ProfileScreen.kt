@@ -18,7 +18,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun ProfileScreen(userName: String = "Boss") {
+fun ProfileScreen(
+    userName: String = "Boss",
+    onOpenPlans: () -> Unit = {}
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -26,101 +29,48 @@ fun ProfileScreen(userName: String = "Boss") {
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(10.dp))
 
-        // Avatar with neon ring
         Box(
             modifier = Modifier
-                .size(110.dp)
+                .size(100.dp)
                 .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(Color(0xFF9D4EDD).copy(alpha = 0.5f), Color(0xFF101018))
-                    )
-                ),
+                .background(Color(0xFF101018)),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = "👑", fontSize = 48.sp)
+            Text(text = "👑", fontSize = 44.sp)
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
 
         Text(
             text = userName.uppercase(),
             color = Color(0xFFD4AF37),
-            fontSize = 22.sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 2.sp
-        )
-        Text(
-            text = "Premium Member",
-            color = Color(0xFF00F0FF),
-            fontSize = 13.sp
+            fontSize = 20.sp,
+            fontWeight = FontWeight.ExtraBold
         )
 
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(20.dp))
 
-        // Plan Card
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color(0xFF101018), RoundedCornerShape(16.dp))
                 .padding(16.dp)
         ) {
-            Text(
-                text = "📅 TRIAL STATUS",
-                color = Color(0xFF9D4EDD),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "2 Din Free Trial Chal Raha Hai",
-                color = Color(0xFFF0D68A),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(Modifier.height(14.dp))
+            Text(text = "📅 TRIAL STATUS", color = Color(0xFF9D4EDD), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(text = "2 Din Free Trial Baaki", color = Color(0xFFF0D68A), fontSize = 16.sp)
+
+            Spacer(Modifier.height(12.dp))
+
             Button(
-                onClick = { /* TODO: TrialScreen open */ },
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                shape = RoundedCornerShape(50),
-                contentPadding = PaddingValues()
+                onClick = onOpenPlans,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD4AF37)),
+                shape = RoundedCornerShape(50)
             ) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            Brush.horizontalGradient(listOf(Color(0xFFD4AF37), Color(0xFFF0D68A))),
-                            RoundedCornerShape(50)
-                        )
-                        .padding(horizontal = 24.dp, vertical = 10.dp)
-                ) {
-                    Text(
-                        text = "PLANS DEKHO ➔",
-                        color = Color.Black,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                }
+                Text(text = "PLANS DEKHO ➔", color = Color.Black, fontWeight = FontWeight.Bold)
             }
-        }
-
-        Spacer(Modifier.height(20.dp))
-
-        // Settings list (static for now)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color(0xFF101018), RoundedCornerShape(16.dp))
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(text = "⚙️ SETTINGS", color = Color(0xFF00F0FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(text = "Wake Word: \"Hey Anand\"", color = Color(0xFFB8C0D0), fontSize = 14.sp)
-            Text(text = "Language: Hindi / English", color = Color(0xFFB8C0D0), fontSize = 14.sp)
-            Text(text = "Voice Feedback: On", color = Color(0xFFB8C0D0), fontSize = 14.sp)
-            Text(text = "About App", color = Color(0xFFB8C0D0), fontSize = 14.sp)
         }
     }
 }
