@@ -187,7 +187,7 @@ fun HomeTab(isOnline: Boolean) {
 
         Spacer(Modifier.height(18.dp))
 
-        // --- Reference Cards: HOW IT WORKS ---
+        // Reference Cards: HOW IT WORKS
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -215,7 +215,7 @@ fun HomeTab(isOnline: Boolean) {
 
         Spacer(Modifier.height(14.dp))
 
-        // --- Example Commands Chips ---
+        // Example Commands Chips
         Text(
             text = "💡 TRY THESE COMMANDS",
             color = Color(0xFF00F0FF),
