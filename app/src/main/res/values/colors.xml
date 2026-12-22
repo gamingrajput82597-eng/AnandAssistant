@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="gold">#FFD4AF37</color>
+    <color name="dark_bg">#FF0A0A0F</color>
+    <color name="dark_surface">#FF16161F</color>
+    <color name="royal_purple">#FF6B4EFF</color>
+    <color name="luxury_navy">#FF0F1424</color>
+    <color name="gold_light">#FFF0D68A</color>
+</resources>
