@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Anand Assistant</string>
+    <string name="wake_word">Hey Anand</string>
+    <string name="boss_prefix">Boss</string>
+</resources>
