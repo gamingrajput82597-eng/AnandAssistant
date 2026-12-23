@@ -23,6 +23,9 @@
     <!-- Internet -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Storage (Vosk model ke liye) -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+
     <!-- Camera / Torch -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature
@@ -32,7 +35,7 @@
     <!-- Alarm -->
     <uses-permission android:name="android.permission.SET_ALARM" />
 
-    <!-- All Apps Access (Dynamic App Search ke liye) -->
+    <!-- All Apps Access -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
@@ -53,7 +56,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Background Voice Service -->
         <service
             android:name=".VoiceService"
             android:foregroundServiceType="microphone"
