@@ -21,7 +21,7 @@ object CommandHandler {
     fun execute(context: Context, command: String): String {
         val text = normalize(command)
 
-        // Debug: Vosk ne kya suna wo Toast mein dikhao
+        // Debug Toast — Vosk ne kya suna
         Toast.makeText(context, "Suna: $command", Toast.LENGTH_SHORT).show()
 
         val isOpen = openWords.any { text.contains(it) }
@@ -104,7 +104,7 @@ object CommandHandler {
             } else "Boss, $appName app install nahi hai"
         }
 
-        // Direct app name bina "open" ke
+        // Direct app name (bina "open" ke)
         val pkg = findAppPackage(context, text)
         if (pkg != null) {
             val intent = context.packageManager.getLaunchIntentForPackage(pkg)
@@ -161,7 +161,6 @@ object CommandHandler {
         return ""
     }
 
-    // Fuzzy search — 30% match par bhi app khol dega
     private fun findAppPackage(context: Context, query: String): String? {
         val pm = context.packageManager
         val apps = pm.getInstalledApplications(0)
@@ -183,7 +182,6 @@ object CommandHandler {
     private fun similarity(a: String, b: String): Int {
         if (a == b) return 100
         if (a.contains(b) || b.contains(a)) return 85
-        // Har character ka match count karo
         val common = a.filter { b.contains(it) }.length
         val maxLen = maxOf(a.length, b.length)
         return if (maxLen == 0) 0 else ((common.toDouble() / maxLen) * 100).toInt()
@@ -221,7 +219,7 @@ object CommandHandler {
 
     private fun setAlarmFromText(context: Context, text: String): String {
         val hour = Regex("(\\d{1,2})").find(text)?.value?.toIntOrNull() ?: 7
-        val minute = Regex(":(\\d{2})").find(text)?.groupFind(1)?.toIntOrNull() ?: 0
+        val minute = Regex(":(\\d{2})").find(text)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
         val isPM = text.contains("shaam") || text.contains("raat") || text.contains("evening")
         val finalHour = if (isPM && hour < 12) hour + 12 else hour
         val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
@@ -232,6 +230,4 @@ object CommandHandler {
         launchApp(context, intent)
         return "Boss, ${finalHour}:${String.format("%02d", minute)} ka alarm set kar diya"
     }
-
-    private fun MatchGroupCollection.groupFind(i: Int): String? = null
 }
