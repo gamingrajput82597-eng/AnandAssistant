@@ -49,34 +49,32 @@ class VoiceService : Service(), RecognitionListener {
 
     private fun initVosk() {
         try {
-            // Download folder mein model ko dhoondho (kisi bhi naam se ho)
             val downloadDir = File("/sdcard/Download")
-            var foundModelDir: File? = null
+            var found: File? = null
 
             downloadDir.listFiles()?.forEach { f ->
                 if (f.isDirectory && f.name.contains("vosk-model", ignoreCase = true)) {
-                    // Check karo ki isme am, conf, graph, ivector hain
                     if (File(f, "am").exists() && File(f, "conf").exists() && File(f, "graph").exists()) {
-                        foundModelDir = f
+                        found = f
                     } else {
-                        // Agar andar ek aur folder hai (nested), toh usko check karo
                         f.listFiles()?.forEach { inner ->
                             if (inner.isDirectory && File(inner, "am").exists() && File(inner, "conf").exists()) {
-                                foundModelDir = inner
+                                found = inner
                             }
                         }
                     }
                 }
             }
 
-            if (foundModelDir == null) {
+            val finalDir = found
+            if (finalDir == null) {
                 Toast.makeText(this, "Download mein Vosk model nahi mila!", Toast.LENGTH_LONG).show()
                 VoiceManager.speak("Boss, Vosk model nahi mila")
                 return
             }
 
-            Toast.makeText(this, "Model mil gaya: ${foundModelDir.absolutePath}", Toast.LENGTH_LONG).show()
-            model = Model(foundModelDir.absolutePath)
+            Toast.makeText(this, "Model mil gaya: ${finalDir.absolutePath}", Toast.LENGTH_LONG).show()
+            model = Model(finalDir.absolutePath)
             val recognizer = Recognizer(model, 16000f)
             speechService = SpeechService(recognizer, 16000f)
             speechService?.startListening(this)
@@ -105,7 +103,10 @@ class VoiceService : Service(), RecognitionListener {
         }
     }
 
-    override fun onFinalResult(hypothesis: String?) { onResult(hypothesis) }
+    override fun onFinalResult(hypothesis: String?) {
+        onResult(hypothesis)
+    }
+
     override fun onPartialResult(hypothesis: String?) {}
     override fun onError(exception: Exception?) {}
     override fun onTimeout() {
