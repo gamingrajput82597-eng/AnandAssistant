@@ -1,10 +1,6 @@
 package com.anand.assistant
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.core.content.ContextCompat.startForegroundService
 
 @Composable
 fun MainScreen(
@@ -70,7 +65,6 @@ fun MainScreen(
                             onToggleOnline(newState)
 
                             if (newState) {
-                                // Online hote hi background listening start
                                 val intent = Intent(context, VoiceService::class.java)
                                 ContextCompat.startForegroundService(context, intent)
                             } else {
@@ -98,10 +92,12 @@ fun MainScreen(
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when (tab) {
-                    0 -> HomeTab(isOnline)
-                    1 -> HistoryScreen()
-                    2 -> ProfileScreen(userName = userName, onOpenPlans = { showTrial = true })
+                key(tab) {
+                    when (tab) {
+                        0 -> HomeTab(isOnline)
+                        1 -> HistoryScreen()
+                        2 -> ProfileScreen(userName = userName, onOpenPlans = { showTrial = true })
+                    }
                 }
             }
 
@@ -185,7 +181,6 @@ fun HomeTab(isOnline: Boolean) {
 
         Spacer(Modifier.height(16.dp))
 
-        // Neeche status text hata diya (sirf Online/Offline dikhega)
         Text(
             text = if (isOnline) "ONLINE — SUN RAHA HOON" else "OFFLINE",
             color = if (isOnline) Color(0xFF00F0FF) else Color(0xFF7A8296),
