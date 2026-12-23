@@ -4,21 +4,25 @@ import android.app.*
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 
 class VoiceService : Service() {
     private var recognizer: SpeechRecognizer? = null
-    private var isListening = false
+    private val handler = Handler(Looper.getMainLooper())
+    private var isRunning = false
+    private var lastRestart = 0L
 
     override fun onCreate() {
         super.onCreate()
         VoiceManager.init(this)
         startForeground(1, createNotification())
+        isRunning = true
         startListening()
     }
 
@@ -35,26 +39,34 @@ class VoiceService : Service() {
             .setContentText("Sun raha hoon...")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setOngoing(true)
+            .setSilent(true)
             .build()
     }
 
     private fun startListening() {
+        if (!isRunning) return
+
+        recognizer?.destroy()
         recognizer = SpeechRecognizer.createSpeechRecognizer(this)
+
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500)
         }
 
         recognizer?.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(p: Bundle?) { isListening = true }
+            override fun onReadyForSpeech(p: Bundle?) {}
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rms: Float) {}
             override fun onBufferReceived(b: ByteArray?) {}
-            override fun onEndOfSpeech() { isListening = false }
+            override fun onEndOfSpeech() {}
             override fun onError(error: Int) {
-                restartListening()
+                // 3 second delay se restart (hang aur tudung sound fix)
+                scheduleRestart()
             }
             override fun onResults(results: Bundle?) {
                 val texts = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -63,7 +75,7 @@ class VoiceService : Service() {
                     val response = CommandHandler.execute(this@VoiceService, cmd)
                     VoiceManager.speak(response)
                 }
-                restartListening()
+                scheduleRestart()
             }
             override fun onPartialResults(p: Bundle?) {}
             override fun onEvent(e: Int, p: Bundle?) {}
@@ -72,10 +84,15 @@ class VoiceService : Service() {
         recognizer?.startListening(intent)
     }
 
-    private fun restartListening() {
-        recognizer?.stopListening()
-        recognizer?.cancel()
-        android.os.Handler(mainLooper).postDelayed({ startListening() }, 1000)
+    private fun scheduleRestart() {
+        if (!isRunning) return
+        val now = System.currentTimeMillis()
+        if (now - lastRestart < 3000) return // spam prevent
+        lastRestart = now
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({
+            if (isRunning) startListening()
+        }, 3000)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
@@ -84,7 +101,10 @@ class VoiceService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        isRunning = false
+        handler.removeCallbacksAndMessages(null)
         recognizer?.destroy()
+        recognizer = null
         VoiceManager.shutdown()
     }
 }
