@@ -2,6 +2,7 @@ package com.anand.assistant
 
 import android.content.Context
 import android.media.AudioManager
+import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 
@@ -34,11 +35,9 @@ object VoiceManager {
         val engine = tts ?: return
         if (!isReady) return
 
-        // Indian English locale (assistant tone ke liye best)
         val locale = Locale("en", "IN")
         engine.language = locale
 
-        // Best voice choose karo (male/female)
         val voices = engine.voices
         if (voices != null) {
             val target = voices.firstOrNull { v ->
@@ -51,7 +50,6 @@ object VoiceManager {
             }
         }
 
-        // Natural assistant pitch/speed
         engine.setPitch(if (voiceType == "female") 1.15f else 0.92f)
         engine.setSpeechRate(0.95f)
     }
@@ -60,14 +58,12 @@ object VoiceManager {
         if (!isReady) return
         val engine = tts ?: return
 
-        // Volume max karo (STREAM_MUSIC)
         try {
             val audioManager = appContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
             val maxVol = audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 0
             audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, maxVol, 0)
         } catch (_: Exception) { }
 
-        // TTS ke liye bhi clear volume param
         val params = Bundle().apply {
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
         }
