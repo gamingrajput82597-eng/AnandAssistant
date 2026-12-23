@@ -8,14 +8,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun TrialScreen(onBack: () -> Unit, onSelectPlan: (String) -> Unit) {
+fun TrialScreen(onBack: () -> Unit) {
     val plans = listOf(
         Triple("FREE TRIAL", "₹0", "2 Din"),
         Triple("STARTER", "₹50", "10 Din"),
@@ -36,16 +35,13 @@ fun TrialScreen(onBack: () -> Unit, onSelectPlan: (String) -> Unit) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.clickable { onBack() }
         )
-
         Spacer(Modifier.height(20.dp))
-
         Text(
             text = "💎 PREMIUM PLANS",
             color = Color(0xFFD4AF37),
             fontSize = 24.sp,
             fontWeight = FontWeight.ExtraBold
         )
-
         Spacer(Modifier.height(20.dp))
 
         plans.forEach { (title, price, duration) ->
@@ -54,7 +50,7 @@ fun TrialScreen(onBack: () -> Unit, onSelectPlan: (String) -> Unit) {
                     .fillMaxWidth()
                     .padding(vertical = 6.dp)
                     .background(Color(0xFF101018), RoundedCornerShape(12.dp))
-                    .clickable { onSelectPlan(title) }
+                    .clickable { onBack() }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
