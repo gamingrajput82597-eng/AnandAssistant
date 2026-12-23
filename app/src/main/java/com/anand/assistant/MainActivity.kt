@@ -8,10 +8,10 @@ import androidx.compose.runtime.*
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
+
         // Voice engine initialize karo
         VoiceManager.init(this)
-        
+
         setContent {
             var screen by remember { mutableStateOf("splash") }
             var isOnline by remember { mutableStateOf(false) }
@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
                 "permission" -> PermissionScreen(onAllGranted = { screen = "home" })
                 "home" -> MainScreen(
                     isOnline = isOnline,
-                    onToggleOnline = { isOnline = it },
+                    onToggleOnline = { newVal -> isOnline = newVal },
                     userName = userName
                 )
             }
