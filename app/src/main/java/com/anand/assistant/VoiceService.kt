@@ -3,28 +3,30 @@ package com.anand.assistant
 import android.app.*
 import android.content.Context
 import android.content.Intent
-import android.media.AudioManager
-import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import androidx.core.app.NotificationCompat
+import org.json.JSONObject
+import org.vosk.Model
+import org.vosk.Recognizer
+import org.vosk.android.RecognitionListener
+import org.vosk.android.SpeechService
+import java.io.File
 
-class VoiceService : Service() {
-    private var recognizer: SpeechRecognizer? = null
+class VoiceService : Service(), RecognitionListener {
+
+    private var model: Model? = null
+    private var speechService: SpeechService? = null
     private val handler = Handler(Looper.getMainLooper())
     private var isRunning = false
-    private var lastRestart = 0L
 
     override fun onCreate() {
         super.onCreate()
         VoiceManager.init(this)
         startForeground(1, createNotification())
         isRunning = true
-        startListening()
+        initVosk()
     }
 
     private fun createNotification(): Notification {
@@ -44,68 +46,67 @@ class VoiceService : Service() {
             .build()
     }
 
-    private fun startListening() {
-        if (!isRunning) return
-
-        recognizer?.destroy()
-        recognizer = SpeechRecognizer.createSpeechRecognizer(this)
-
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
-            // EXTRA_PREFER_OFFLINE hata diya (online speech zyada accurate)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500)
+    private fun initVosk() {
+        try {
+            val modelDir = File("/sdcard/Download/vosk-model-small-en-in-0.4")
+            if (!modelDir.exists()) {
+                VoiceManager.speak("Boss, Vosk model Download folder mein nahi mila")
+                return
+            }
+            model = Model(modelDir.absolutePath)
+            val recognizer = Recognizer(model, 16000f)
+            speechService = SpeechService(recognizer, 16000f)
+            speechService?.startListening(this)
+        } catch (e: Exception) {
+            VoiceManager.speak("Boss, Vosk initialize nahi hua")
         }
-
-        recognizer?.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(p: Bundle?) {}
-            override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rms: Float) {}
-            override fun onBufferReceived(b: ByteArray?) {}
-            override fun onEndOfSpeech() {}
-            override fun onError(error: Int) {
-                scheduleRestart()
-            }
-            override fun onResults(results: Bundle?) {
-                val texts = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                if (!texts.isNullOrEmpty()) {
-                    // Best match choose karo (sabse pehla usually best)
-                    val cmd = texts.first()
-                    val response = CommandHandler.execute(this@VoiceService, cmd)
-                    VoiceManager.speak(response)
-                }
-                scheduleRestart()
-            }
-            override fun onPartialResults(p: Bundle?) {}
-            override fun onEvent(e: Int, p: Bundle?) {}
-        })
-
-        recognizer?.startListening(intent)
     }
 
-    private fun scheduleRestart() {
+    override fun onResult(hypothesis: String?) {
         if (!isRunning) return
-        val now = System.currentTimeMillis()
-        if (now - lastRestart < 2500) return
-        lastRestart = now
-        handler.removeCallbacksAndMessages(null)
-        handler.postDelayed({
-            if (isRunning) startListening()
-        }, 2500)
+        hypothesis?.let {
+            val json = JSONObject(it)
+            val text = json.optString("text", "").trim()
+            if (text.isNotEmpty()) {
+                val response = CommandHandler.execute(this, text)
+                VoiceManager.speak(response)
+
+                // TTS khatam hone ke baad Vosk wapas chalu
+                handler.postDelayed({
+                    if (isRunning) {
+                        try {
+                            speechService?.startListening(this)
+                        } catch (_: Exception) {}
+                    }
+                }, 2500)
+            }
+        }
+    }
+
+    override fun onFinalResult(hypothesis: String?) {
+        onResult(hypothesis)
+    }
+
+    override fun onPartialResult(hypothesis: String?) {}
+    override fun onError(exception: Exception?) {}
+    override fun onTimeout() {
+        if (isRunning) {
+            try {
+                speechService?.startListening(this)
+            } catch (_: Exception) {}
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
         super.onDestroy()
         isRunning = false
         handler.removeCallbacksAndMessages(null)
-        recognizer?.destroy()
-        recognizer = null
+        speechService?.stop()
+        speechService?.shutdown()
+        model?.close()
         VoiceManager.shutdown()
     }
 }
