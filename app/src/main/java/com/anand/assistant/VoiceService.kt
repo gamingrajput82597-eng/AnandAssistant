@@ -3,6 +3,7 @@ package com.anand.assistant
 import android.app.*
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -53,7 +54,7 @@ class VoiceService : Service() {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            // EXTRA_PREFER_OFFLINE hata diya (online speech zyada accurate)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500)
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500)
         }
@@ -70,6 +71,7 @@ class VoiceService : Service() {
             override fun onResults(results: Bundle?) {
                 val texts = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 if (!texts.isNullOrEmpty()) {
+                    // Best match choose karo (sabse pehla usually best)
                     val cmd = texts.first()
                     val response = CommandHandler.execute(this@VoiceService, cmd)
                     VoiceManager.speak(response)
@@ -86,12 +88,12 @@ class VoiceService : Service() {
     private fun scheduleRestart() {
         if (!isRunning) return
         val now = System.currentTimeMillis()
-        if (now - lastRestart < 3000) return
+        if (now - lastRestart < 2500) return
         lastRestart = now
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({
             if (isRunning) startListening()
-        }, 3000)
+        }, 2500)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
