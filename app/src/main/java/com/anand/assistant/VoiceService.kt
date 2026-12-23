@@ -48,9 +48,14 @@ class VoiceService : Service(), RecognitionListener {
 
     private fun initVosk() {
         try {
-            val modelDir = File("/sdcard/Download/vosk-model-small-en-in-0.4")
+            // Sahi path: /sdcard/Download/vosk-model-small-en-us-0.15
+            val modelDir = File("/sdcard/Download/vosk-model-small-en-us-0.15")
             if (!modelDir.exists()) {
                 VoiceManager.speak("Boss, Vosk model Download folder mein nahi mila")
+                return
+            }
+            if (!modelDir.isDirectory) {
+                VoiceManager.speak("Boss, model path directory nahi hai")
                 return
             }
             model = Model(modelDir.absolutePath)
@@ -58,7 +63,7 @@ class VoiceService : Service(), RecognitionListener {
             speechService = SpeechService(recognizer, 16000f)
             speechService?.startListening(this)
         } catch (e: Exception) {
-            VoiceManager.speak("Boss, Vosk initialize nahi hua")
+            VoiceManager.speak("Boss, Vosk error: ${e.message}")
         }
     }
 
@@ -74,9 +79,7 @@ class VoiceService : Service(), RecognitionListener {
                 // TTS khatam hone ke baad Vosk wapas chalu
                 handler.postDelayed({
                     if (isRunning) {
-                        try {
-                            speechService?.startListening(this)
-                        } catch (_: Exception) {}
+                        try { speechService?.startListening(this) } catch (_: Exception) {}
                     }
                 }, 2500)
             }
@@ -88,12 +91,12 @@ class VoiceService : Service(), RecognitionListener {
     }
 
     override fun onPartialResult(hypothesis: String?) {}
-    override fun onError(exception: Exception?) {}
+    override fun onError(exception: Exception?) {
+        VoiceManager.speak("Boss, error: ${exception?.message}")
+    }
     override fun onTimeout() {
         if (isRunning) {
-            try {
-                speechService?.startListening(this)
-            } catch (_: Exception) {}
+            try { speechService?.startListening(this) } catch (_: Exception) {}
         }
     }
 
