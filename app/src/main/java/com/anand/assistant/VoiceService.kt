@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import org.json.JSONObject
 import org.vosk.Model
@@ -48,22 +49,38 @@ class VoiceService : Service(), RecognitionListener {
 
     private fun initVosk() {
         try {
-            // Sahi path: /sdcard/Download/vosk-model-small-en-us-0.15
-            val modelDir = File("/sdcard/Download/vosk-model-small-en-us-0.15")
-            if (!modelDir.exists()) {
-                VoiceManager.speak("Boss, Vosk model Download folder mein nahi mila")
-                return
+            val targetDir = File(filesDir, "vosk-model-small-en-us-0.15")
+
+            // Agar model pehle se copy nahi hua, toh Download se copy karo
+            if (!targetDir.exists()) {
+                val downloadDir = File("/sdcard/Download/vosk-model-small-en-us-0.15")
+                if (downloadDir.exists()) {
+                    Toast.makeText(this, "Model copy ho raha hai...", Toast.LENGTH_LONG).show()
+                    copyDir(downloadDir, targetDir)
+                } else {
+                    Toast.makeText(this, "Download mein model nahi mila", Toast.LENGTH_LONG).show()
+                    VoiceManager.speak("Boss, Download folder mein model nahi mila")
+                    return
+                }
             }
-            if (!modelDir.isDirectory) {
-                VoiceManager.speak("Boss, model path directory nahi hai")
-                return
-            }
-            model = Model(modelDir.absolutePath)
+
+            Toast.makeText(this, "Loading Vosk from: ${targetDir.absolutePath}", Toast.LENGTH_LONG).show()
+            model = Model(targetDir.absolutePath)
             val recognizer = Recognizer(model, 16000f)
             speechService = SpeechService(recognizer, 16000f)
             speechService?.startListening(this)
+            Toast.makeText(this, "Vosk loaded OK", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
+            Toast.makeText(this, "Vosk error: ${e.message}", Toast.LENGTH_LONG).show()
             VoiceManager.speak("Boss, Vosk error: ${e.message}")
+        }
+    }
+
+    private fun copyDir(source: File, target: File) {
+        if (!target.exists()) target.mkdirs()
+        source.listFiles()?.forEach { file ->
+            val dest = File(target, file.name)
+            if (file.isDirectory) copyDir(file, dest) else file.copyTo(dest, overwrite = true)
         }
     }
 
@@ -76,7 +93,6 @@ class VoiceService : Service(), RecognitionListener {
                 val response = CommandHandler.execute(this, text)
                 VoiceManager.speak(response)
 
-                // TTS khatam hone ke baad Vosk wapas chalu
                 handler.postDelayed({
                     if (isRunning) {
                         try { speechService?.startListening(this) } catch (_: Exception) {}
@@ -86,13 +102,10 @@ class VoiceService : Service(), RecognitionListener {
         }
     }
 
-    override fun onFinalResult(hypothesis: String?) {
-        onResult(hypothesis)
-    }
-
+    override fun onFinalResult(hypothesis: String?) { onResult(hypothesis) }
     override fun onPartialResult(hypothesis: String?) {}
     override fun onError(exception: Exception?) {
-        VoiceManager.speak("Boss, error: ${exception?.message}")
+        Toast.makeText(this, "Vosk error: ${exception?.message}", Toast.LENGTH_SHORT).show()
     }
     override fun onTimeout() {
         if (isRunning) {
