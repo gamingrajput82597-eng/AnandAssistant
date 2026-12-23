@@ -1,6 +1,10 @@
 package com.anand.assistant
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -9,11 +13,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -21,6 +26,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun PermissionScreen(onAllGranted: () -> Unit) {
+    val context = LocalContext.current
     val permissions = listOf(
         Manifest.permission.RECORD_AUDIO,
         Manifest.permission.READ_CONTACTS,
@@ -31,17 +37,12 @@ fun PermissionScreen(onAllGranted: () -> Unit) {
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { result ->
-        // Agar sab grant na bhi ho, tab bhi aage badhne do (baad mein settings se on kar sakte hain)
-        onAllGranted()
-    }
+    ) { onAllGranted() }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(listOf(Color(0xFF050508), Color(0xFF0F1424)))
-            )
+            .background(Brush.verticalGradient(listOf(Color(0xFF050508), Color(0xFF0F1424))))
             .padding(28.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -66,7 +67,19 @@ fun PermissionScreen(onAllGranted: () -> Unit) {
             Spacer(Modifier.height(40.dp))
 
             Button(
-                onClick = { launcher.launch(permissions.toTypedArray()) },
+                onClick = {
+                    // Overlay permission (background app launch ke liye)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                        !Settings.canDrawOverlays(context)
+                    ) {
+                        val intent = Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:${context.packageName}")
+                        )
+                        context.startActivity(intent)
+                    }
+                    launcher.launch(permissions.toTypedArray())
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
                 shape = RoundedCornerShape(50),
                 contentPadding = PaddingValues()
@@ -74,9 +87,7 @@ fun PermissionScreen(onAllGranted: () -> Unit) {
                 Box(
                     modifier = Modifier
                         .background(
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFFD4AF37), Color(0xFFF0D68A))
-                            ),
+                            Brush.horizontalGradient(listOf(Color(0xFFD4AF37), Color(0xFFF0D68A))),
                             RoundedCornerShape(50)
                         )
                         .padding(horizontal = 48.dp, vertical = 14.dp)
