@@ -8,17 +8,21 @@ import android.os.Build
 import android.provider.AlarmClock
 import android.provider.ContactsContract
 import android.provider.Settings
+import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.*
 
 object CommandHandler {
 
-    private val openWords = listOf("open", "kholo", "khol", "chalu", "start", "launch", "chalao", "खोलो")
+    private val openWords = listOf("open", "kholo", "khol", "chalu", "start", "launch", "chalao", "on", "un", "opn", "khulo", "खोलो", "चालू")
     private val closeWords = listOf("close", "band", "hatao", "stop", "बंद")
     private val callWords = listOf("call", "phone", "dial", "milao", "baat", "कॉल")
 
     fun execute(context: Context, command: String): String {
         val text = normalize(command)
+
+        // Debug: Vosk ne kya suna wo Toast mein dikhao
+        Toast.makeText(context, "Suna: $command", Toast.LENGTH_SHORT).show()
 
         val isOpen = openWords.any { text.contains(it) }
         val isClose = closeWords.any { text.contains(it) }
@@ -39,34 +43,28 @@ object CommandHandler {
         if (isCall) {
             val name = extractAfter(text, callWords)
             if (name.isBlank()) return "Boss, kisko call karna hai?"
-
             val digits = name.filter { it.isDigit() }
             if (digits.length >= 10) {
                 val intent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$digits"))
                 launchApp(context, intent)
                 return "Boss, $digits ko call kar raha hoon"
             }
-
             val number = findContactNumber(context, name)
             return if (number != null) {
                 val intent = Intent(Intent.ACTION_CALL, Uri.parse("tel:$number"))
                 launchApp(context, intent)
                 "Boss, $name ko call kar raha hoon"
-            } else {
-                "Boss, $name naam ka contact nahi mila"
-            }
+            } else "Boss, $name naam ka contact nahi mila"
         }
 
         // --- TIME ---
         if (text.contains("time") || text.contains("samay") || text.contains("baje")) {
-            val time = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
-            return "Boss, abhi time hai $time"
+            return "Boss, abhi time hai ${SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())}"
         }
 
         // --- DATE ---
         if (text.contains("date") || text.contains("tarikh")) {
-            val date = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale.getDefault()).format(Date())
-            return "Boss, aaj hai $date"
+            return "Boss, aaj hai ${SimpleDateFormat("EEEE, dd MMMM yyyy", Locale.getDefault()).format(Date())}"
         }
 
         // --- TORCH ---
@@ -91,28 +89,22 @@ object CommandHandler {
         if (isOpen) {
             val appName = extractAfter(text, openWords)
             if (appName.isBlank()) return "Boss, kaunsa app kholna hai?"
-
             if (appName.contains("setting")) {
                 val intent = Intent(Settings.ACTION_SETTINGS)
                 launchApp(context, intent)
                 return "Boss, settings khol raha hoon"
             }
-
             val pkg = findAppPackage(context, appName)
             return if (pkg != null) {
                 val intent = context.packageManager.getLaunchIntentForPackage(pkg)
                 if (intent != null) {
                     launchApp(context, intent)
                     "Boss, $appName khol raha hoon"
-                } else {
-                    "Boss, $appName khol nahi paya"
-                }
-            } else {
-                "Boss, $appName app install nahi hai"
-            }
+                } else "Boss, $appName khol nahi paya"
+            } else "Boss, $appName app install nahi hai"
         }
 
-        // Direct app name (bina "open" ke)
+        // Direct app name bina "open" ke
         val pkg = findAppPackage(context, text)
         if (pkg != null) {
             val intent = context.packageManager.getLaunchIntentForPackage(pkg)
@@ -125,7 +117,6 @@ object CommandHandler {
         return "Boss, samajh nahi aaya"
     }
 
-    // Background se app launch karne ka safe tarika
     private fun launchApp(context: Context, intent: Intent): Boolean {
         return try {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -134,7 +125,6 @@ object CommandHandler {
                     context.startActivity(intent)
                     true
                 } else {
-                    // Fallback: home screen par wapas
                     val home = Intent(Intent.ACTION_MAIN).apply {
                         addCategory(Intent.CATEGORY_HOME)
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -171,7 +161,7 @@ object CommandHandler {
         return ""
     }
 
-    // Fuzzy 30% match wali dynamic app search
+    // Fuzzy search — 30% match par bhi app khol dega
     private fun findAppPackage(context: Context, query: String): String? {
         val pm = context.packageManager
         val apps = pm.getInstalledApplications(0)
@@ -193,6 +183,7 @@ object CommandHandler {
     private fun similarity(a: String, b: String): Int {
         if (a == b) return 100
         if (a.contains(b) || b.contains(a)) return 85
+        // Har character ka match count karo
         val common = a.filter { b.contains(it) }.length
         val maxLen = maxOf(a.length, b.length)
         return if (maxLen == 0) 0 else ((common.toDouble() / maxLen) * 100).toInt()
@@ -208,9 +199,7 @@ object CommandHandler {
             while (it.moveToNext()) {
                 val cName = it.getString(0) ?: continue
                 val num = it.getString(1) ?: continue
-                if (cName.contains(name, true) || similarity(name, cName.lowercase()) >= 50) {
-                    return num
-                }
+                if (cName.contains(name, true) || similarity(name, cName.lowercase()) >= 50) return num
             }
         }
         return null
@@ -232,10 +221,9 @@ object CommandHandler {
 
     private fun setAlarmFromText(context: Context, text: String): String {
         val hour = Regex("(\\d{1,2})").find(text)?.value?.toIntOrNull() ?: 7
-        val minute = Regex(":(\\d{2})").find(text)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+        val minute = Regex(":(\\d{2})").find(text)?.groupFind(1)?.toIntOrNull() ?: 0
         val isPM = text.contains("shaam") || text.contains("raat") || text.contains("evening")
         val finalHour = if (isPM && hour < 12) hour + 12 else hour
-
         val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
             putExtra(AlarmClock.EXTRA_HOUR, finalHour)
             putExtra(AlarmClock.EXTRA_MINUTES, minute)
@@ -244,4 +232,6 @@ object CommandHandler {
         launchApp(context, intent)
         return "Boss, ${finalHour}:${String.format("%02d", minute)} ka alarm set kar diya"
     }
+
+    private fun MatchGroupCollection.groupFind(i: Int): String? = null
 }
