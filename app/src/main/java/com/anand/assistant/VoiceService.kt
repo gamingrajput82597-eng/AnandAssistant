@@ -49,39 +49,54 @@ class VoiceService : Service(), RecognitionListener {
 
     private fun initVosk() {
         try {
-            val downloadDir = File("/sdcard/Download")
-            var found: File? = null
+            val targetDir = File(filesDir, "vosk-model-small-en-us-0.15")
 
-            downloadDir.listFiles()?.forEach { f ->
-                if (f.isDirectory && f.name.contains("vosk-model", ignoreCase = true)) {
-                    if (File(f, "am").exists() && File(f, "conf").exists() && File(f, "graph").exists()) {
-                        found = f
-                    } else {
-                        f.listFiles()?.forEach { inner ->
-                            if (inner.isDirectory && File(inner, "am").exists() && File(inner, "conf").exists()) {
-                                found = inner
+            if (!File(targetDir, "am/final.mdl").exists()) {
+                val downloadDir = File("/sdcard/Download")
+                var found: File? = null
+
+                downloadDir.listFiles()?.forEach { f ->
+                    if (f.isDirectory && f.name.contains("vosk-model", true)) {
+                        if (File(f, "am/final.mdl").exists()) found = f
+                        else {
+                            f.listFiles()?.forEach { inner ->
+                                if (inner.isDirectory && File(inner, "am/final.mdl").exists()) found = inner
                             }
                         }
                     }
                 }
+
+                val source = found
+                if (source == null) {
+                    Toast.makeText(this, "Download mein model nahi mila", Toast.LENGTH_LONG).show()
+                    return
+                }
+
+                Toast.makeText(this, "Model copy ho raha hai...", Toast.LENGTH_LONG).show()
+                copyDir(source, targetDir)
             }
 
-            val finalDir = found
-            if (finalDir == null) {
-                Toast.makeText(this, "Download mein Vosk model nahi mila!", Toast.LENGTH_LONG).show()
-                VoiceManager.speak("Boss, Vosk model nahi mila")
+            if (!File(targetDir, "am/final.mdl").exists()) {
+                Toast.makeText(this, "Copy fail: final.mdl nahi mila", Toast.LENGTH_LONG).show()
                 return
             }
 
-            Toast.makeText(this, "Model mil gaya: ${finalDir.absolutePath}", Toast.LENGTH_LONG).show()
-            model = Model(finalDir.absolutePath)
+            Toast.makeText(this, "Loading Vosk...", Toast.LENGTH_LONG).show()
+            model = Model(targetDir.absolutePath)
             val recognizer = Recognizer(model, 16000f)
             speechService = SpeechService(recognizer, 16000f)
             speechService?.startListening(this)
             Toast.makeText(this, "Vosk Loaded OK!", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Vosk error: ${e.message}", Toast.LENGTH_LONG).show()
-            VoiceManager.speak("Boss, error: ${e.message}")
+        }
+    }
+
+    private fun copyDir(source: File, target: File) {
+        if (!target.exists()) target.mkdirs()
+        source.listFiles()?.forEach { file ->
+            val dest = File(target, file.name)
+            if (file.isDirectory) copyDir(file, dest) else file.copyTo(dest, overwrite = true)
         }
     }
 
@@ -103,10 +118,7 @@ class VoiceService : Service(), RecognitionListener {
         }
     }
 
-    override fun onFinalResult(hypothesis: String?) {
-        onResult(hypothesis)
-    }
-
+    override fun onFinalResult(hypothesis: String?) { onResult(hypothesis) }
     override fun onPartialResult(hypothesis: String?) {}
     override fun onError(exception: Exception?) {}
     override fun onTimeout() {
