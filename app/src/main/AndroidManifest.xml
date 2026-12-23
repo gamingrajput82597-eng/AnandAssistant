@@ -25,6 +25,9 @@
 
     <!-- Storage (Vosk model ke liye) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
 
     <!-- Camera / Torch -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -35,7 +38,7 @@
     <!-- Alarm -->
     <uses-permission android:name="android.permission.SET_ALARM" />
 
-    <!-- All Apps Access -->
+    <!-- All Apps Access (Dynamic App Search ke liye) -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
