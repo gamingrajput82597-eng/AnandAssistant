@@ -27,12 +27,14 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun PermissionScreen(onAllGranted: () -> Unit) {
     val context = LocalContext.current
+
     val permissions = listOf(
         Manifest.permission.RECORD_AUDIO,
         Manifest.permission.READ_CONTACTS,
         Manifest.permission.CALL_PHONE,
         Manifest.permission.POST_NOTIFICATIONS,
-        Manifest.permission.CAMERA
+        Manifest.permission.CAMERA,
+        Manifest.permission.READ_EXTERNAL_STORAGE
     )
 
     val launcher = rememberLauncherForActivityResult(
@@ -58,7 +60,7 @@ fun PermissionScreen(onAllGranted: () -> Unit) {
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "App ko aapki awaaz sunne, contacts padhne, call lagane aur torch chalane ke liye permission chahiye. Aapka data phone mein hi safe rehta hai.",
+                text = "App ko aapki awaaz sunne, contacts padhne, call lagane, torch chalane aur storage ke liye permission chahiye. Aapka data phone mein hi safe rehta hai.",
                 color = Color(0xFFB8C0D0),
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,
@@ -68,7 +70,6 @@ fun PermissionScreen(onAllGranted: () -> Unit) {
 
             Button(
                 onClick = {
-                    // Overlay permission (background app launch ke liye)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
                         !Settings.canDrawOverlays(context)
                     ) {
