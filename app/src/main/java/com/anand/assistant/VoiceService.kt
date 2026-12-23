@@ -65,7 +65,6 @@ class VoiceService : Service() {
             override fun onBufferReceived(b: ByteArray?) {}
             override fun onEndOfSpeech() {}
             override fun onError(error: Int) {
-                // 3 second delay se restart (hang aur tudung sound fix)
                 scheduleRestart()
             }
             override fun onResults(results: Bundle?) {
@@ -87,7 +86,7 @@ class VoiceService : Service() {
     private fun scheduleRestart() {
         if (!isRunning) return
         val now = System.currentTimeMillis()
-        if (now - lastRestart < 3000) return // spam prevent
+        if (now - lastRestart < 3000) return
         lastRestart = now
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({
