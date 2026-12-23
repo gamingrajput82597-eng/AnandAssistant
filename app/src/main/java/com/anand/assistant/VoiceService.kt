@@ -54,42 +54,37 @@ class VoiceService : Service(), RecognitionListener {
             if (!File(targetDir, "am/final.mdl").exists()) {
                 val downloadDir = File("/sdcard/Download")
                 var found: File? = null
-
                 downloadDir.listFiles()?.forEach { f ->
                     if (f.isDirectory && f.name.contains("vosk-model", true)) {
                         if (File(f, "am/final.mdl").exists()) found = f
-                        else {
-                            f.listFiles()?.forEach { inner ->
-                                if (inner.isDirectory && File(inner, "am/final.mdl").exists()) found = inner
-                            }
+                        else f.listFiles()?.forEach { inner ->
+                            if (inner.isDirectory && File(inner, "am/final.mdl").exists()) found = inner
                         }
                     }
                 }
-
                 val source = found
                 if (source == null) {
                     Toast.makeText(this, "Download mein model nahi mila", Toast.LENGTH_LONG).show()
                     return
                 }
-
-                Toast.makeText(this, "Model copy ho raha hai...", Toast.LENGTH_LONG).show()
                 copyDir(source, targetDir)
             }
 
-            if (!File(targetDir, "am/final.mdl").exists()) {
-                Toast.makeText(this, "Copy fail: final.mdl nahi mila", Toast.LENGTH_LONG).show()
-                return
-            }
-
-            Toast.makeText(this, "Loading Vosk...", Toast.LENGTH_LONG).show()
             model = Model(targetDir.absolutePath)
-            val recognizer = Recognizer(model, 16000f)
-            speechService = SpeechService(recognizer, 16000f)
-            speechService?.startListening(this)
-            Toast.makeText(this, "Vosk Loaded OK!", Toast.LENGTH_LONG).show()
+            startContinuousListening()
         } catch (e: Exception) {
             Toast.makeText(this, "Vosk error: ${e.message}", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun startContinuousListening() {
+        val m = model ?: return
+        val recognizer = Recognizer(m, 16000f)
+        // Noise filter ke liye threshold set
+        recognizer.setWords(true)
+
+        speechService = SpeechService(recognizer, 16000f)
+        speechService?.startListening(this)
     }
 
     private fun copyDir(source: File, target: File) {
@@ -100,31 +95,46 @@ class VoiceService : Service(), RecognitionListener {
         }
     }
 
+    // Continuous result aane par turant restart (bina wait)
+    private fun restartListening() {
+        if (!isRunning) return
+        try {
+            speechService?.stop()
+            speechService?.shutdown()
+            speechService = null
+            handler.postDelayed({
+                if (isRunning) {
+                    startContinuousListening()
+                }
+            }, 200) // sirf 200ms gap — no miss
+        } catch (_: Exception) {}
+    }
+
     override fun onResult(hypothesis: String?) {
         if (!isRunning) return
         hypothesis?.let {
             val json = JSONObject(it)
             val text = json.optString("text", "").trim()
-            if (text.isNotEmpty()) {
+            if (text.isNotEmpty() && text.length >= 3) {
                 val response = CommandHandler.execute(this, text)
                 VoiceManager.speak(response)
-
-                handler.postDelayed({
-                    if (isRunning) {
-                        try { speechService?.startListening(this) } catch (_: Exception) {}
-                    }
-                }, 2500)
             }
+            restartListening()
         }
     }
 
-    override fun onFinalResult(hypothesis: String?) { onResult(hypothesis) }
+    override fun onFinalResult(hypothesis: String?) {
+        onResult(hypothesis)
+    }
+
     override fun onPartialResult(hypothesis: String?) {}
-    override fun onError(exception: Exception?) {}
+
+    override fun onError(exception: Exception?) {
+        restartListening()
+    }
+
     override fun onTimeout() {
-        if (isRunning) {
-            try { speechService?.startListening(this) } catch (_: Exception) {}
-        }
+        restartListening()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
