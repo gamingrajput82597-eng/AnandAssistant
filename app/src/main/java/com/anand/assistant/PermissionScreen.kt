@@ -33,8 +33,7 @@ fun PermissionScreen(onAllGranted: () -> Unit) {
         Manifest.permission.READ_CONTACTS,
         Manifest.permission.CALL_PHONE,
         Manifest.permission.POST_NOTIFICATIONS,
-        Manifest.permission.CAMERA,
-        Manifest.permission.READ_EXTERNAL_STORAGE
+        Manifest.permission.CAMERA
     )
 
     val launcher = rememberLauncherForActivityResult(
@@ -60,7 +59,7 @@ fun PermissionScreen(onAllGranted: () -> Unit) {
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "App ko aapki awaaz sunne, contacts padhne, call lagane, torch chalane aur storage ke liye permission chahiye. Aapka data phone mein hi safe rehta hai.",
+                text = "App ko aapki awaaz sunne, contacts padhne, call lagane, torch chalane aur storage ke liye permission chahiye.",
                 color = Color(0xFFB8C0D0),
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,
@@ -70,14 +69,23 @@ fun PermissionScreen(onAllGranted: () -> Unit) {
 
             Button(
                 onClick = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-                        !Settings.canDrawOverlays(context)
-                    ) {
-                        val intent = Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:${context.packageName}")
-                        )
-                        context.startActivity(intent)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        // Overlay permission
+                        if (!Settings.canDrawOverlays(context)) {
+                            val intent = Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:${context.packageName}")
+                            )
+                            context.startActivity(intent)
+                        }
+                        // All files access (Vosk model ke liye)
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            if (!android.os.Environment.isExternalStorageManager()) {
+                                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                                    .setData(Uri.parse("package:${context.packageName}"))
+                                context.startActivity(intent)
+                            }
+                        }
                     }
                     launcher.launch(permissions.toTypedArray())
                 },
